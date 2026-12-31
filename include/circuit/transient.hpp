@@ -61,56 +61,91 @@ class TransientSolver {
   }
 
   Transient run() {
+    begin();
+    while (time() < o_.stop * (1 - 1e-12)) step(o_.stop);
+    return std::move(out_);
+  }
+
+  // The same in single steps, for a simulator that has something else to do between them.
+  void begin() {
     Solution start = operating_point(c_);
-    Transient out;
-    out.names = start.names;
-    std::vector<double> x = start.values;
-    out.times.push_back(0);
-    out.values.push_back(x);
-    remember_start(x);
+    out_ = {};
+    out_.names = start.names;
+    out_.times.push_back(0);
+    out_.values.push_back(start.values);
+    remember_start(start.values);
+    s_.t = s_.h_before = 0;
+    s_.h = first_step(0);
+    s_.since = 1;
+  }
+  double time() const { return s_.t; }
+  const std::vector<double>& now() const { return out_.values.back(); }
+  Transient& result() { return out_; }
 
-    double t = 0, h = first_step(0), h_before = 0;
-    std::size_t since = 1, corner = 0;  // `since`: points after the last corner, this one included
-    while (t < o_.stop * (1 - 1e-12)) {
-      while (corner < corners_.size() && corners_[corner] <= t * (1 + 1e-12)) ++corner;
-      const double limit = corner < corners_.size() ? corners_[corner] : o_.stop;
-      h = std::min(h, o_.max_step);
-      const bool at_corner = t + h >= limit * (1 - 1e-12);
-      if (at_corner) h = limit - t;
-      const Method method = since < 2 ? Method::backward_euler : o_.method;  // at first, there is nothing to look back at
+  // One step, as long as the accuracy allows, but not beyond `limit` or the next corner
+  void step(double limit) {
+    while (true) {
+      const auto next_corner = std::upper_bound(corners_.begin(), corners_.end(), s_.t * (1 + 1e-12));
+      const bool corner_first = next_corner != corners_.end() && *next_corner <= limit * (1 + 1e-12);
+      const double end = corner_first ? *next_corner : limit;
+      double h = std::min(s_.h, o_.max_step);
+      const bool at_end = s_.t + h >= end * (1 - 1e-12);
+      const double wanted = h;
+      if (at_end) h = end - s_.t;
+      const Method method = s_.since < 2 ? Method::backward_euler : o_.method;  // at first, there is nothing to look back at
 
-      std::vector<double> next = x;
-      if (!settle(out, next, at_corner ? limit : t + h, h, h_before, method)) {
-        ++out.not_settled;
-        h /= 8;
-        if (h < o_.stop * 1e-13) throw std::runtime_error("at " + std::to_string(t) + " s, the voltages don't settle");
+      std::vector<double> next = now();
+      if (!settle(out_, next, at_end ? end : s_.t + h, h, s_.h_before, method)) {
+        ++out_.not_settled;
+        s_.h = h / 8;
+        if (s_.h < o_.stop * 1e-13) throw std::runtime_error("at " + std::to_string(s_.t) + " s, the voltages don't settle");
         continue;
       }
       double grow = 2;
       if (o_.fixed_step <= 0) {
-        const double error = step_error(out, next, t + h, h, h_before, since, method);
-        grow = 0.9 * std::pow(o_.tolerance / std::max(error, 1e-300), method == Method::backward_euler || since < 3 ? 1.0 / 2 : 1.0 / 3);
+        const double error = step_error(out_, next, s_.t + h, h, s_.h_before, s_.since, method);
+        grow = 0.9 * std::pow(o_.tolerance / std::max(error, 1e-300), method == Method::backward_euler || s_.since < 3 ? 1.0 / 2 : 1.0 / 3);
         if (error > o_.tolerance && h > o_.stop * 1e-12) {
-          ++out.too_inaccurate;
-          h *= std::clamp(grow, 0.1, 0.9);
+          ++out_.too_inaccurate;
+          s_.h = h * std::clamp(grow, 0.1, 0.9);
           continue;
         }
       }
-      remember(next, h, h_before, method);
-      t = at_corner ? limit : t + h;
-      x = std::move(next);
-      out.times.push_back(t);
-      out.values.push_back(x);
-      if (at_corner && o_.fixed_step <= 0) {  // the slopes jump here, so the past is no guide any more
-        since = 1;
-        h = std::min(first_step(t), h / 10);  // the first step can't be checked, so it has to be short
-      } else {
-        ++since;
-        h_before = h;
-        h = o_.fixed_step > 0 ? o_.fixed_step : h * std::min(grow, 2.0);
-      }
+      remember(next, h, s_.h_before, method);
+      s_.t = at_end ? end : s_.t + h;
+      out_.times.push_back(s_.t);
+      out_.values.push_back(std::move(next));
+      s_.h_before = h;
+      ++s_.since;
+      s_.h = o_.fixed_step > 0 ? o_.fixed_step : std::max(h * std::min(grow, 2.0), at_end && !corner_first ? std::min(wanted, h * grow) : 0.0);
+      if (at_end && (corner_first || limit >= o_.stop) && o_.fixed_step <= 0) corner_now();
+      return;
     }
-    return out;
+  }
+  // Something changes suddenly at this moment: the slopes jump, so the past is no guide any more.
+  void corner_now() {
+    s_.since = 1;
+    s_.h = std::min(first_step(s_.t), s_.h_before > 0 ? s_.h_before / 10 : 1e300);  // the first step can't be checked, so it has to be short
+  }
+  void add_corner(double t) { corners_.insert(std::upper_bound(corners_.begin(), corners_.end(), t), t); }
+
+  // To go back in time
+  struct State {
+    double t = 0, h = 0, h_before = 0;
+    std::size_t since = 1;  // points after the last corner, this one included
+    std::vector<History> history;
+    std::vector<std::array<History, 4>> charges;
+    std::size_t points = 0;
+  };
+  State save() const {
+    State copy = s_;
+    copy.history = history_, copy.charges = charges_, copy.points = out_.times.size();
+    return copy;
+  }
+  void restore(const State& state) {
+    s_ = state;
+    history_ = state.history, charges_ = state.charges;
+    out_.times.resize(state.points), out_.values.resize(state.points);
   }
 
  private:
@@ -250,6 +285,8 @@ class TransientSolver {
 
   const Circuit& c_;
   TransientOptions o_;
+  State s_;
+  Transient out_;
   Stamper stamp_;
   std::vector<double> corners_;
   std::vector<History> history_;

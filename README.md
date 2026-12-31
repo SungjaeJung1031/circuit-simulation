@@ -12,6 +12,7 @@ textbooks and open source tools. The transistor values are generic and belong to
 | Steps in time: three formulas, steps of the right length | [`transient.hpp`](include/circuit/transient.hpp), [`tran.cpp`](apps/tran.cpp) | [The simulation](https://sungjaejung1031.github.io/blog/scientific-computing/transient-simulation) |
 | A transistor model with short-channel effects and charges, fitted to BSIM4 | [`compact.hpp`](include/circuit/compact.hpp), [`fit.py`](models/fit.py), [`compare_models.py`](tools/compare_models.py) | [Transistor models](https://sungjaejung1031.github.io/blog/scientific-computing/transistor-models) |
 | A charge-pump PLL that jumps from edge to edge | [`pll.hpp`](include/circuit/pll.hpp), [`pll.cpp`](apps/pll.cpp) | [What is a PLL?](https://sungjaejung1031.github.io/blog/scientific-computing/pll) |
+| A digital and an analog simulator together, and a PLL with an oscillator of transistors | [`mixed.hpp`](include/circuit/mixed.hpp), [`pll_mixed.hpp`](include/circuit/pll_mixed.hpp), [`pll_noise.cpp`](apps/pll_noise.cpp) | [Mixed-signal simulation](https://sungjaejung1031.github.io/blog/scientific-computing/mixed-signal) |
 
 ## Build and test
 

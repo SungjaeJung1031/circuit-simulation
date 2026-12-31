@@ -50,7 +50,6 @@ inline Dual sqrt(const Dual& a) {
   return chain(a, s, 0.5 / s);
 }
 inline Dual log(const Dual& a) { return chain(a, std::log(a.value), 1 / a.value); }
-inline Dual power(const Dual& a, double e) { return chain(a, std::pow(a.value, e), e * std::pow(a.value, e - 1)); }
 // 0 for very negative numbers, x for large ones, and smooth between them: ln(1 + e^x)
 inline Dual soft(const Dual& x) {
   if (x.value > 40) return x;
@@ -90,7 +89,7 @@ inline CompactResult compact(double vgs_now, double vds_now, double vbs_now, con
 
   const Dual vsat = 2 / m.n * over / (1 + sqrt(1 + 2 / (m.n * m.vc) * over)) + 4 * ut;
   const Dual x = vds / vsat, x2 = x * x;
-  const Dual veff = vds / power(1 + x2 * x2, 0.25);  // vds, but not more than vsat
+  const Dual veff = vds / sqrt(sqrt(1 + x2 * x2));  // vds, but not more than vsat
   const Dual far = width * soft((vgs - vt - m.n * veff) / width);  // how full it is at the drain
 
   CompactResult r;

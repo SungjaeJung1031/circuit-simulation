@@ -110,6 +110,9 @@ inline double at_time(const Source& s, double t, double edge) {
     if (since < rise + width + fall) return high + (low - high) * (since - rise - width) / fall;
     return low;
   }
+  if (s.shape == "ramp") {  // set from outside: from n[0] to n[1], beginning at n[2], within n[3]
+    return t <= n[2] ? n[0] : t >= n[2] + n[3] ? n[1] : n[0] + (n[1] - n[0]) * (t - n[2]) / n[3];
+  }
   if (s.shape == "pwl") {
     std::size_t i = 0;
     while (i + 2 < n.size() && t >= n[i + 2]) i += 2;
@@ -200,6 +203,7 @@ class Stamper {
     for (const Element& e : c.elements) {
       if (e.kind == 'v' || e.kind == 'l') unknowns_.push_back("i(" + e.name + ")");
       if (e.kind == 'd' || e.kind == 'm') check(e), curved_ = true;
+      prepared_.push_back(e.kind == 'm' ? prepare(e) : Prepared{});  // looks up all parameters once
     }
   }
   bool curved() const { return curved_; }
@@ -210,15 +214,15 @@ class Stamper {
   void set_time(double t, double edge) { time_ = t, edge_ = edge; }
 
   // Only the model of level 100 knows its charges.
-  bool has_charges(const Element& e) const { return e.kind == 'm' && get(c_.models.at(e.model).parameters, "level", 1) == 100; }
+  bool has_charges(const Element& e) const { return prepared(e).charges; }
   // The charge at each end of a transistor, and how it changes with the voltage at each end; both in the order of the nodes
   struct Charges {
     std::array<double, 4> charge{};
     std::array<std::array<double, 4>, 4> slope{};
   };
   Charges charges(const Element& e, const std::vector<double>& x) const {
-    const Seen t = look_at(e, c_.models.at(e.model).type == "pmos", x);
-    const CompactResult r = compact(t.vgs, t.vds, t.vbs, compact_model(e));
+    const Seen t = look_at(e, prepared(e).pmos, x);
+    const CompactResult r = compact(t.vgs, t.vds, t.vbs, prepared(e).compact);
     const std::size_t d = t.drain == e.nodes[0] && t.source == e.nodes[2] ? 0 : 2;  // the end that acts as the drain
     Charges out;
     const auto put = [&](std::size_t end, const Dual& q) {
@@ -285,23 +289,32 @@ class Stamper {
     stamp_current(s, e.nodes[0], e.nodes[1], d.current - d.g * v);
   }
 
-  CompactModel compact_model(const Element& e) const {
+  struct Prepared {
+    bool pmos = false, charges = false;
+    MosfetModel level1{};
+    CompactModel compact{};
+  };
+  const Prepared& prepared(const Element& e) const { return prepared_[static_cast<std::size_t>(&e - c_.elements.data())]; }
+  Prepared prepare(const Element& e) const {
     const Model& model = c_.models.at(e.model);
     const Parameters& p = model.parameters;
-    return {get(e.parameters, "w", 1e-4), get(e.parameters, "l", 1e-4), (model.type == "pmos" ? -1 : 1) * get(p, "vto", 0.4), get(p, "kp", 5e-4), get(p, "n", 1.2), get(p, "vc", 1e9), get(p, "sigma", 0),
-            get(p, "theta", 0), get(p, "lambda", 0), get(p, "gamma", 0), get(p, "phi", 0.8), 3.9 * 8.8541878e-12 / get(p, "tox", 3e-9), get(p, "cov", 0), get(p, "cj", 0)};
+    const double w = get(e.parameters, "w", 1e-4), l = get(e.parameters, "l", 1e-4), sign = model.type == "pmos" ? -1 : 1;
+    return {sign < 0,
+            get(p, "level", 1) == 100,
+            {get(p, "kp", 2e-5) * w / l, sign * get(p, "vto", 0), get(p, "lambda", 0), get(p, "gamma", 0), get(p, "phi", 0.6)},
+            {w, l, sign * get(p, "vto", 0.4), get(p, "kp", 5e-4), get(p, "n", 1.2), get(p, "vc", 1e9), get(p, "sigma", 0), get(p, "theta", 0), get(p, "lambda", 0), get(p, "gamma", 0),
+             get(p, "phi", 0.8), 3.9 * 8.8541878e-12 / get(p, "tox", 3e-9), get(p, "cov", 0), get(p, "cj", 0)}};
   }
 
   void stamp_mosfet(System& s, const Element& e, const std::vector<double>& x) {
-    const Model& model = c_.models.at(e.model);
-    const Parameters& p = model.parameters;
-    const auto [drain, gate, source, body, sign, vgs, vds, vbs] = look_at(e, model.type == "pmos", x);
+    const Prepared& p = prepared(e);
+    const auto [drain, gate, source, body, sign, vgs, vds, vbs] = look_at(e, p.pmos, x);
     Mosfet t{};
-    if (get(p, "level", 1) == 100) {
-      const Dual i = compact(vgs, vds, vbs, compact_model(e)).current;
+    if (p.charges) {
+      const Dual i = compact(vgs, vds, vbs, p.compact).current;
       t = {i.value, i.slope[0], i.slope[1], i.slope[2]};
     } else {
-      t = mosfet(vgs, vds, vbs, {get(p, "kp", 2e-5) * get(e.parameters, "w", 1e-4) / get(e.parameters, "l", 1e-4), sign * get(p, "vto", 0), get(p, "lambda", 0), get(p, "gamma", 0), get(p, "phi", 0.6)});
+      t = mosfet(vgs, vds, vbs, p.level1);
     }
     stamp_controlled(s, drain, source, gate, source, t.gm);
     stamp_controlled(s, drain, source, body, source, t.gmb);
@@ -313,6 +326,7 @@ class Stamper {
 
   const Circuit& c_;
   std::vector<std::string> unknowns_;
+  std::vector<Prepared> prepared_;
   std::vector<double> diodes_;  // the voltages at which the diodes were replaced
   double time_ = -1, edge_ = 0;  // at rest, there is no time
   bool curved_ = false, limited_ = false;

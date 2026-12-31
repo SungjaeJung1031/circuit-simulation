@@ -49,6 +49,12 @@ inline void stamp_capacitor(System& s, std::size_t p, std::size_t q, double c, d
   stamp_current(s, p, q, -c / h * before);
 }
 
+// An inductor in one time step. Its current is the unknown k, and `before` is this current one step ago.
+inline void stamp_inductor(System& s, std::size_t p, std::size_t q, std::size_t k, double l, double h, double before) {
+  stamp_voltage(s, p, q, k, -l / h * before);
+  s.at(k, k) -= l / h;
+}
+
 // Gaussian elimination. Returns x, or the number of a column without a usable pivot in `failed`.
 inline std::vector<double> solve(System s, std::size_t& failed) {
   const std::size_t n = s.n;

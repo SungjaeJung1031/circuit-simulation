@@ -120,6 +120,18 @@ void time_steps() {
     error[k] = std::abs(v - (1 - std::exp(-1.0)));
   }
   CHECK(error[0] < 1e-3 && std::abs(error[0] / error[1] - 2) < 0.01);
+
+  // 1 V through 1 ohm into 1 mH: the current is 1 - exp(-t / 1 ms) A
+  double current = 0;
+  for (int i = 0; i < 1000; ++i) {
+    System s(4);
+    stamp_voltage(s, 1, 0, 3, 1);
+    stamp_conductance(s, 1, 2, 1);
+    stamp_inductor(s, 2, 0, 4, 1e-3, 1e-6, current);
+    std::size_t failed = 0;
+    current = solve(s, failed)[4];
+  }
+  CHECK(std::abs(current - (1 - std::exp(-1.0))) < 1e-3);
 }
 
 int main() {

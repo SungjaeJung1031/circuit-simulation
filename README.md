@@ -11,6 +11,7 @@ textbooks and open source tools. The transistor values are generic and belong to
 | From elements to a matrix and to voltages, with MOSFETs and diodes | [`stamp.hpp`](include/circuit/stamp.hpp), [`op.cpp`](apps/op.cpp), [`dense_speed.cpp`](apps/dense_speed.cpp) | [Stamping](https://sungjaejung1031.github.io/blog/scientific-computing/stamping) |
 | Steps in time: three formulas, steps of the right length | [`transient.hpp`](include/circuit/transient.hpp), [`tran.cpp`](apps/tran.cpp) | [The simulation](https://sungjaejung1031.github.io/blog/scientific-computing/transient-simulation) |
 | A transistor model with short-channel effects and charges, fitted to BSIM4 | [`compact.hpp`](include/circuit/compact.hpp), [`fit.py`](models/fit.py), [`compare_models.py`](tools/compare_models.py) | [Transistor models](https://sungjaejung1031.github.io/blog/scientific-computing/transistor-models) |
+| A charge-pump PLL that jumps from edge to edge | [`pll.hpp`](include/circuit/pll.hpp), [`pll.cpp`](apps/pll.cpp) | [What is a PLL?](https://sungjaejung1031.github.io/blog/scientific-computing/pll) |
 
 ## Build and test
 

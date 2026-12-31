@@ -42,6 +42,7 @@ target_compile_definitions(parasitics_test PRIVATE LAYOUT="${CMAKE_SOURCE_DIR}/l
 add_program(power_grid apps/power_grid.cpp)
 add_program(pdn_impedance apps/pdn_impedance.cpp)
 add_program(ac apps/ac.cpp)
+add_program(clocked_current apps/clocked_current.cpp)
 add_program(emir_test tests/emir_test.cpp)
 
 enable_testing()

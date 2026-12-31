@@ -1,5 +1,7 @@
+//   build/wire_speed [--waves file.txt]
 // Long wires: how the time grows with the length, what repeaters bring, and what the neighbours do.
 #include <cstdio>
+#include <fstream>
 #include <string>
 
 #include "circuit/parasitics.hpp"
@@ -16,7 +18,7 @@ static Transient simulate(const std::string& netlist, double stop) {
   return transient(read_netlist(netlist), o);
 }
 
-int main() {
+int main(int argc, char** argv) {
   const WireShape shape;
   const WireCapacitance c = wire_capacitance(shape, 2);
   const double ohm = ohm_per_um(shape);
@@ -55,6 +57,16 @@ int main() {
   for (const auto& [what, sides] : {std::pair<const char*, std::string>{"rise, too", falls}, {"stay quiet", "1.2"}, {"fall", rises}}) {
     const auto t = crossings(three(falls, sides), "b12");
     std::printf("  %-10s: %5.1f ps\n", what, (t.back().time - 520e-12) * 1e12);
+  }
+  if (argc > 2 && std::string(argv[1]) == "--waves") {  // time in ps, voltage at the end of a neighbour and of the middle wire
+    std::ofstream out(argv[2]);
+    int number = 0;
+    for (const auto& [middle, sides] : {std::pair<std::string, std::string>{falls, falls}, {falls, "1.2"}, {falls, rises}, {"1.2", falls}}) {
+      const Transient r = three(middle, sides);
+      const auto k = [&](const char* n) { return static_cast<std::size_t>(std::find(r.names.begin(), r.names.end(), n) - r.names.begin()); };
+      for (std::size_t i = 0; i < r.times.size(); ++i) out << number << ' ' << (r.times[i] - 520e-12) * 1e12 << ' ' << r.values[i][k("v(a12)")] << ' ' << r.values[i][k("v(b12)")] << '\n';
+      ++number;
+    }
   }
   for (const auto& [middle, sides, from] : {std::tuple<const char*, std::string, double>{"1.2", falls, 0.0}, {"0", rises, 1.2}}) {
     const Transient r = three(middle, sides);

@@ -17,16 +17,17 @@ int main(int argc, char** argv) try {
   const Circuit c = read_netlist(file);
   for (const std::string& p : problems(c)) std::fprintf(stderr, "warning: %s\n", p.c_str());
 
+  const Solution s = operating_point(c);
   if (matrix) {
-    const Equations e = operating_point_equations(c);
+    const Equations& e = s.last;
     for (std::size_t j = 1; j < e.system.n; ++j) std::printf("%12s", e.unknowns[j].c_str());
     std::puts("");
     for (std::size_t i = 1; i < e.system.n; ++i) {
       for (std::size_t j = 1; j < e.system.n; ++j) std::printf("%12.4g", e.system.at(i, j));
       std::printf("   | %.4g\n", e.system.b[i]);
     }
+    std::printf("%d %s\n", s.rounds, s.rounds == 1 ? "round" : "rounds");
   }
-  const Solution s = operating_point(c);
   for (std::size_t i = 1; i < s.names.size(); ++i) std::printf("%s = %.9e\n", s.names[i].c_str(), s.values[i]);
 } catch (const std::exception& e) {
   std::fprintf(stderr, "%s\n", e.what());

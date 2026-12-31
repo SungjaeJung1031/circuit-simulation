@@ -1,6 +1,7 @@
 #pragma once
 // From a list of elements to a matrix, and from there to the voltages (modified nodal analysis).
 // Post: https://sungjaejung1031.github.io/blog/scientific-computing/stamping
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
@@ -78,42 +79,194 @@ inline double at_start(const Source& s) {  // the value of a source before anyth
   return s.shape == "pwl" ? s.numbers[1] : s.numbers[0];
 }
 
+// A curved element, replaced by a straight line at the present voltages:
+// current = I0 + g * v, where g is the slope. For a transistor, there are slopes for several voltages.
+struct Diode {
+  double current, g;
+};
+inline Diode diode(double v, double is, double nvt) {
+  const double e = std::exp(v / nvt);
+  return {is * (e - 1), is * e / nvt};
+}
+
+struct MosfetModel {
+  double beta;    // kp * w / l
+  double vto;     // the gate voltage at which it begins to conduct
+  double lambda;  // how much the current still rises with the drain voltage
+  double gamma, phi;  // how the body shifts vto
+};
+struct Mosfet {
+  double current;       // from drain to source
+  double gm, gds, gmb;  // its slope against the voltages of gate, drain and body
+};
+// The oldest model of SPICE ("level 1"), for vds >= 0. All voltages are measured from the source.
+inline Mosfet mosfet(double vgs, double vds, double vbs, const MosfetModel& m) {
+  double root = std::sqrt(m.phi);
+  root = vbs <= 0 ? std::sqrt(m.phi - vbs) : std::max(0.0, root - vbs / (2 * root));
+  const double over = vgs - (m.vto + m.gamma * (root - std::sqrt(m.phi)));
+  if (over <= 0) return {0, 0, 0, 0};  // off
+  const double rise = 1 + m.lambda * vds, body = root > 0 ? m.gamma / (2 * root) : 0;
+  Mosfet out{};
+  if (over <= vds) {  // saturated: the drain has almost no influence
+    out.gm = m.beta * over * rise;
+    out.gds = m.beta / 2 * over * over * m.lambda;
+    out.current = m.beta / 2 * over * over * rise;
+  } else {  // conducts like a resistor that the gate controls
+    out.gm = m.beta * vds * rise;
+    out.gds = m.beta * ((over - vds) * rise + (over - vds / 2) * vds * m.lambda);
+    out.current = m.beta * (over - vds / 2) * vds * rise;
+  }
+  out.gmb = out.gm * body;
+  return out;
+}
+
+// A current from p to q that is controlled by the voltage between two other nodes.
+inline void stamp_controlled(System& s, std::size_t p, std::size_t q, std::size_t plus, std::size_t minus, double g) {
+  s.at(p, plus) += g;
+  s.at(p, minus) -= g;
+  s.at(q, plus) -= g;
+  s.at(q, minus) += g;
+}
+
 struct Equations {
   System system;
   std::vector<std::string> unknowns;  // "v(in)", ..., then "i(v1)", ...
 };
 
-// All elements at rest: no voltage changes, so a capacitor is a gap and an inductor a wire.
-inline Equations operating_point_equations(const Circuit& c) {
-  std::vector<std::string> unknowns;
-  for (const std::string& name : c.nodes) unknowns.push_back("v(" + name + ")");
-  for (const Element& e : c.elements)
-    if (e.kind == 'v' || e.kind == 'l') unknowns.push_back("i(" + e.name + ")");
+inline constexpr double gmin = 1e-12;  // a tiny conductance, so that a transistor that is off leaves no gap
 
-  System s(unknowns.size() - 1);
-  std::size_t branch = c.nodes.size();
-  for (const Element& e : c.elements) {
-    switch (e.kind) {
-      case 'r': stamp_conductance(s, e.nodes[0], e.nodes[1], 1 / e.value); break;
-      case 'i': stamp_current(s, e.nodes[0], e.nodes[1], at_start(e.source)); break;
-      case 'v': stamp_voltage(s, e.nodes[0], e.nodes[1], branch++, at_start(e.source)); break;
-      case 'l': stamp_voltage(s, e.nodes[0], e.nodes[1], branch++, 0); break;
-      case 'c': break;
-      default: throw std::runtime_error("line " + std::to_string(e.line) + ": '" + e.name + "' isn't linear, and can't be stamped yet");
+// Makes the equations at rest: no voltage changes, so a capacitor is a gap and an inductor a wire.
+// Diodes and transistors are replaced by their straight lines at the voltages of the last round.
+class Stamper {
+ public:
+  explicit Stamper(const Circuit& c) : c_(c), diodes_(c.elements.size()) {
+    for (const std::string& name : c.nodes) unknowns_.push_back("v(" + name + ")");
+    for (const Element& e : c.elements) {
+      if (e.kind == 'v' || e.kind == 'l') unknowns_.push_back("i(" + e.name + ")");
+      if (e.kind == 'd' || e.kind == 'm') check(e), curved_ = true;
     }
   }
-  return {std::move(s), std::move(unknowns)};
-}
+  bool curved() const { return curved_; }
+  bool limited() const { return limited_; }  // was a diode held back in this round?
+  std::size_t size() const { return unknowns_.size(); }
+
+  // `x` holds the last solution. The sources can be turned down, 1 is their full value.
+  Equations operator()(const std::vector<double>& x, double sources = 1) {
+    System s(size() - 1);
+    std::size_t branch = c_.nodes.size();
+    limited_ = false;
+    for (std::size_t i = 0; i < c_.elements.size(); ++i) {
+      const Element& e = c_.elements[i];
+      const auto& n = e.nodes;
+      switch (e.kind) {
+        case 'r': stamp_conductance(s, n[0], n[1], 1 / e.value); break;
+        case 'i': stamp_current(s, n[0], n[1], sources * at_start(e.source)); break;
+        case 'v': stamp_voltage(s, n[0], n[1], branch++, sources * at_start(e.source)); break;
+        case 'l': stamp_voltage(s, n[0], n[1], branch++, 0); break;
+        case 'c': break;
+        case 'd': stamp_diode(s, e, x[n[0]] - x[n[1]], diodes_[i]); break;
+        case 'm': stamp_mosfet(s, e, x); break;
+        default: throw std::runtime_error("line " + std::to_string(e.line) + ": '" + e.name + "' can't be stamped");
+      }
+    }
+    return {std::move(s), unknowns_};
+  }
+
+ private:
+  static double get(const Parameters& p, const char* name, double otherwise) {
+    const auto found = p.find(name);
+    return found == p.end() ? otherwise : found->second;
+  }
+  // Refuses what would change the result without being calculated.
+  void check(const Element& e) const {
+    const Model& m = c_.models.at(e.model);
+    const bool fits = e.kind == 'd' ? m.type == "d" : m.type == "nmos" || m.type == "pmos";
+    if (!fits) throw std::runtime_error("line " + std::to_string(e.line) + ": '" + e.name + "' can't use a model of type '" + m.type + "'");
+    if (get(m.parameters, "level", 1) != 1) throw std::runtime_error("model '" + e.model + "': only level 1 is known");
+    for (const char* name : {"rs", "rd", "rsh", "nsub", "ld", "bv", "u0", "uo"})
+      if (m.parameters.contains(name)) throw std::runtime_error("model '" + e.model + "': '" + name + "' isn't supported");
+  }
+
+  void stamp_diode(System& s, const Element& e, double v, double& last) {
+    const Parameters& p = c_.models.at(e.model).parameters;
+    const double is = get(p, "is", 1e-14), nvt = get(p, "n", 1) * 1.380649e-23 * 300.15 / 1.602176634e-19;
+    // One volt more means e^38 times more current. So the voltage may only grow in small steps.
+    const double critical = nvt * std::log(nvt / (std::sqrt(2) * is));
+    if (v > critical && std::abs(v - last) > 2 * nvt) {
+      v = last > 0 ? (1 + (v - last) / nvt > 0 ? last + nvt * std::log(1 + (v - last) / nvt) : critical) : critical;
+      limited_ = true;
+    }
+    last = v;
+    const Diode d = diode(v, is, nvt);
+    stamp_conductance(s, e.nodes[0], e.nodes[1], d.g + gmin);
+    stamp_current(s, e.nodes[0], e.nodes[1], d.current - d.g * v);
+  }
+
+  void stamp_mosfet(System& s, const Element& e, const std::vector<double>& x) {
+    const Model& model = c_.models.at(e.model);
+    const Parameters& p = model.parameters;
+    const double sign = model.type == "pmos" ? -1 : 1;  // a PMOS is the same with all voltages turned around
+    std::size_t drain = e.nodes[0], source = e.nodes[2];
+    const std::size_t gate = e.nodes[1], body = e.nodes[3];
+    if (sign * (x[drain] - x[source]) < 0) std::swap(drain, source);  // both ends are equal
+    const MosfetModel m{get(p, "kp", 2e-5) * get(e.parameters, "w", 1e-4) / get(e.parameters, "l", 1e-4),
+                        sign * get(p, "vto", 0), get(p, "lambda", 0), get(p, "gamma", 0), get(p, "phi", 0.6)};
+    const double vgs = sign * (x[gate] - x[source]), vds = sign * (x[drain] - x[source]), vbs = sign * (x[body] - x[source]);
+    const Mosfet t = mosfet(vgs, vds, vbs, m);
+    stamp_controlled(s, drain, source, gate, source, t.gm);
+    stamp_controlled(s, drain, source, body, source, t.gmb);
+    stamp_conductance(s, drain, source, t.gds);
+    stamp_current(s, drain, source, sign * (t.current - t.gm * vgs - t.gds * vds - t.gmb * vbs));
+    stamp_conductance(s, drain, body, gmin);
+    stamp_conductance(s, source, body, gmin);
+  }
+
+  const Circuit& c_;
+  std::vector<std::string> unknowns_;
+  std::vector<double> diodes_;  // the voltages at which the diodes were replaced
+  bool curved_ = false, limited_ = false;
+};
 
 struct Solution {
   std::vector<std::string> names;
   std::vector<double> values;  // the first ones are the node voltages, beginning with 0 for ground
+  Equations last;              // the equations of the last round
+  int rounds = 1;
 };
 
+// Newton's method: replace all curves by lines, solve, and repeat until nothing changes any more.
 inline Solution operating_point(const Circuit& c) {
-  Equations e = operating_point_equations(c);
-  std::size_t failed = 0;
-  std::vector<double> x = solve(std::move(e.system), failed);
-  if (failed) throw std::runtime_error("no unique solution: nothing determines " + e.unknowns[failed]);
-  return {std::move(e.unknowns), std::move(x)};
+  Stamper stamp(c);
+  std::vector<double> x(stamp.size());
+  int rounds = 0;
+  double reach = 10;
+  for (const Element& e : c.elements)
+    if (e.kind == 'v') reach += std::abs(at_start(e.source));
+  const auto settle = [&](double sources) {
+    for (int i = 0; i < 200; ++i) {
+      Equations e = stamp(x, sources);
+      ++rounds;
+      std::size_t failed = 0;
+      std::vector<double> next = solve(e.system, failed);
+      if (failed) throw std::runtime_error("no unique solution: nothing determines " + e.unknowns[failed]);
+      // A straight line can point far away. No voltage may jump further than the sources reach,
+      // and if it still goes back and forth after 20 rounds, only in small steps.
+      const double most = i < 20 ? reach : 0.3;
+      if (stamp.curved())
+        for (std::size_t k = 1; k < c.nodes.size(); ++k) next[k] = std::clamp(next[k], x[k] - most, x[k] + most);
+      bool same = !stamp.limited();
+      for (std::size_t k = 1; k < x.size(); ++k) same = same && std::abs(next[k] - x[k]) <= 1e-9 + 1e-9 * std::abs(next[k]);
+      x = std::move(next);
+      if (same || !stamp.curved()) return true;
+    }
+    return false;
+  };
+  if (!settle(1)) {  // too far from the start: turn the sources up slowly
+    x.assign(x.size(), 0);
+    for (int k = 1; k <= 20; ++k)
+      if (!settle(k / 20.0)) throw std::runtime_error("the voltages don't settle");
+  }
+  Equations e = stamp(x);
+  std::vector<std::string> names = e.unknowns;
+  return {std::move(names), std::move(x), std::move(e), rounds};
 }

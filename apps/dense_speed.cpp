@@ -22,7 +22,9 @@ Circuit grid(std::size_t side) {
 int main() {
   for (const std::size_t side : {5u, 10u, 20u, 32u, 45u, 64u}) {
     const Circuit c = grid(side);
-    Equations e = operating_point_equations(c);
+    Stamper stamper(c);
+    const std::vector<double> nothing(stamper.size());
+    const Equations e = stamper(nothing);
     std::size_t used = 0;
     for (std::size_t i = 1; i < e.system.n; ++i)
       for (std::size_t j = 1; j < e.system.n; ++j) used += e.system.at(i, j) != 0;
@@ -30,7 +32,7 @@ int main() {
     double best = 1e300, stamp = 1e300, corner = 0;
     for (int k = 0; k < (side < 40 ? 5 : 2); ++k) {
       const auto t0 = std::chrono::steady_clock::now();
-      Equations again = operating_point_equations(c);
+      Equations again = stamper(nothing);
       const auto t1 = std::chrono::steady_clock::now();
       std::size_t failed = 0;
       const std::vector<double> x = solve(std::move(again.system), failed);

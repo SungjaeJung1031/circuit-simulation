@@ -20,7 +20,7 @@ jobs:
           cmake -S . -B build && cmake --build build
           cd overview && python3 compare.py ../build/flatten
       - name: Random circuits must give the voltages of ngspice
-        run: python3 tools/compare_op.py build/op
+        run: python3 tools/compare_op.py build/op overview/build/flat.cir
   build-test:
     name: ${{ matrix.cxx }} / ${{ matrix.config.name }}
     runs-on: ubuntu-24.04

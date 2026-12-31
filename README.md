@@ -10,6 +10,7 @@ textbooks and open source tools. The transistor values are generic and belong to
 | A parser for netlists | [`netlist.hpp`](include/circuit/netlist.hpp), [`flatten.cpp`](apps/flatten.cpp), [`parse_speed.cpp`](apps/parse_speed.cpp) | [Reading a netlist](https://sungjaejung1031.github.io/blog/scientific-computing/netlist-parsing) |
 | From elements to a matrix and to voltages, with MOSFETs and diodes | [`stamp.hpp`](include/circuit/stamp.hpp), [`op.cpp`](apps/op.cpp), [`dense_speed.cpp`](apps/dense_speed.cpp) | [Stamping](https://sungjaejung1031.github.io/blog/scientific-computing/stamping) |
 | Steps in time: three formulas, steps of the right length | [`transient.hpp`](include/circuit/transient.hpp), [`tran.cpp`](apps/tran.cpp) | [The simulation](https://sungjaejung1031.github.io/blog/scientific-computing/transient-simulation) |
+| A transistor model with short-channel effects and charges, fitted to BSIM4 | [`compact.hpp`](include/circuit/compact.hpp), [`fit.py`](models/fit.py), [`compare_models.py`](tools/compare_models.py) | [Transistor models](https://sungjaejung1031.github.io/blog/scientific-computing/transistor-models) |
 
 ## Build and test
 

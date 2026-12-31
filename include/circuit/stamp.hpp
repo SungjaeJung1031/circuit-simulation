@@ -2,6 +2,7 @@
 // From a list of elements to a matrix, and from there to the voltages (modified nodal analysis).
 // Post: https://sungjaejung1031.github.io/blog/scientific-computing/stamping
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
@@ -9,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "circuit/compact.hpp"
 #include "circuit/netlist.hpp"
 
 // The equations a * x = b. Row 0 and column 0 belong to ground and are only there to be written to.
@@ -177,6 +179,18 @@ struct Equations {
 
 inline constexpr double gmin = 1e-12;  // a tiny conductance, so that a transistor that is off leaves no gap
 
+// A transistor at the present voltages, seen from its source.
+struct Seen {
+  std::size_t drain, gate, source, body;  // drain and source are exchanged if the current runs backward
+  double sign, vgs, vds, vbs;             // a PMOS (sign -1) is an NMOS with all voltages turned around
+};
+inline Seen look_at(const Element& e, bool pmos, const std::vector<double>& x) {
+  const double sign = pmos ? -1 : 1;
+  std::size_t drain = e.nodes[0], source = e.nodes[2];
+  if (sign * (x[drain] - x[source]) < 0) std::swap(drain, source);
+  return {drain, e.nodes[1], source, e.nodes[3], sign, sign * (x[e.nodes[1]] - x[source]), sign * (x[drain] - x[source]), sign * (x[e.nodes[3]] - x[source])};
+}
+
 // Makes the equations at rest: no voltage changes, so a capacitor is a gap and an inductor a wire.
 // Diodes and transistors are replaced by their straight lines at the voltages of the last round.
 class Stamper {
@@ -194,6 +208,29 @@ class Stamper {
 
   // From now on, the sources have their values at the time t.
   void set_time(double t, double edge) { time_ = t, edge_ = edge; }
+
+  // Only the model of level 100 knows its charges.
+  bool has_charges(const Element& e) const { return e.kind == 'm' && get(c_.models.at(e.model).parameters, "level", 1) == 100; }
+  // The charge at each end of a transistor, and how it changes with the voltage at each end; both in the order of the nodes
+  struct Charges {
+    std::array<double, 4> charge{};
+    std::array<std::array<double, 4>, 4> slope{};
+  };
+  Charges charges(const Element& e, const std::vector<double>& x) const {
+    const Seen t = look_at(e, c_.models.at(e.model).type == "pmos", x);
+    const CompactResult r = compact(t.vgs, t.vds, t.vbs, compact_model(e));
+    const std::size_t d = t.drain == e.nodes[0] && t.source == e.nodes[2] ? 0 : 2;  // the end that acts as the drain
+    Charges out;
+    const auto put = [&](std::size_t end, const Dual& q) {
+      out.charge[end] = t.sign * q.value;
+      out.slope[end][1] = q.slope[0];
+      out.slope[end][d] = q.slope[1];
+      out.slope[end][3] = q.slope[2];
+      out.slope[end][2 - d] = -(q.slope[0] + q.slope[1] + q.slope[2]);
+    };
+    put(d, r.drain), put(1, r.gate), put(2 - d, r.source), put(3, r.body);
+    return out;
+  }
 
   // `x` holds the last solution. The sources can be turned down, 1 is their full value.
   Equations operator()(const std::vector<double>& x, double sources = 1) {
@@ -228,7 +265,7 @@ class Stamper {
     const Model& m = c_.models.at(e.model);
     const bool fits = e.kind == 'd' ? m.type == "d" : m.type == "nmos" || m.type == "pmos";
     if (!fits) throw std::runtime_error("line " + std::to_string(e.line) + ": '" + e.name + "' can't use a model of type '" + m.type + "'");
-    if (get(m.parameters, "level", 1) != 1) throw std::runtime_error("model '" + e.model + "': only level 1 is known");
+    if (const double level = get(m.parameters, "level", 1); level != 1 && level != 100) throw std::runtime_error("model '" + e.model + "': only level 1 and level 100 are known");
     for (const char* name : {"rs", "rd", "rsh", "nsub", "ld", "bv", "u0", "uo"})
       if (m.parameters.contains(name)) throw std::runtime_error("model '" + e.model + "': '" + name + "' isn't supported");
   }
@@ -248,17 +285,24 @@ class Stamper {
     stamp_current(s, e.nodes[0], e.nodes[1], d.current - d.g * v);
   }
 
+  CompactModel compact_model(const Element& e) const {
+    const Model& model = c_.models.at(e.model);
+    const Parameters& p = model.parameters;
+    return {get(e.parameters, "w", 1e-4), get(e.parameters, "l", 1e-4), (model.type == "pmos" ? -1 : 1) * get(p, "vto", 0.4), get(p, "kp", 5e-4), get(p, "n", 1.2), get(p, "vc", 1e9), get(p, "sigma", 0),
+            get(p, "theta", 0), get(p, "lambda", 0), get(p, "gamma", 0), get(p, "phi", 0.8), 3.9 * 8.8541878e-12 / get(p, "tox", 3e-9), get(p, "cov", 0), get(p, "cj", 0)};
+  }
+
   void stamp_mosfet(System& s, const Element& e, const std::vector<double>& x) {
     const Model& model = c_.models.at(e.model);
     const Parameters& p = model.parameters;
-    const double sign = model.type == "pmos" ? -1 : 1;  // a PMOS is the same with all voltages turned around
-    std::size_t drain = e.nodes[0], source = e.nodes[2];
-    const std::size_t gate = e.nodes[1], body = e.nodes[3];
-    if (sign * (x[drain] - x[source]) < 0) std::swap(drain, source);  // both ends are equal
-    const MosfetModel m{get(p, "kp", 2e-5) * get(e.parameters, "w", 1e-4) / get(e.parameters, "l", 1e-4),
-                        sign * get(p, "vto", 0), get(p, "lambda", 0), get(p, "gamma", 0), get(p, "phi", 0.6)};
-    const double vgs = sign * (x[gate] - x[source]), vds = sign * (x[drain] - x[source]), vbs = sign * (x[body] - x[source]);
-    const Mosfet t = mosfet(vgs, vds, vbs, m);
+    const auto [drain, gate, source, body, sign, vgs, vds, vbs] = look_at(e, model.type == "pmos", x);
+    Mosfet t{};
+    if (get(p, "level", 1) == 100) {
+      const Dual i = compact(vgs, vds, vbs, compact_model(e)).current;
+      t = {i.value, i.slope[0], i.slope[1], i.slope[2]};
+    } else {
+      t = mosfet(vgs, vds, vbs, {get(p, "kp", 2e-5) * get(e.parameters, "w", 1e-4) / get(e.parameters, "l", 1e-4), sign * get(p, "vto", 0), get(p, "lambda", 0), get(p, "gamma", 0), get(p, "phi", 0.6)});
+    }
     stamp_controlled(s, drain, source, gate, source, t.gm);
     stamp_controlled(s, drain, source, body, source, t.gmb);
     stamp_conductance(s, drain, source, t.gds);

@@ -2,6 +2,7 @@
 // How the voltages of a circuit move in time: many small steps, each solved like the state at rest.
 // Post: https://sungjaejung1031.github.io/blog/scientific-computing/transient-simulation
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -145,11 +146,16 @@ class TransientSolver {
   double across(const Element& e, const std::vector<double>& x) const { return x[e.nodes[0]] - x[e.nodes[1]]; }
   void remember_start(const std::vector<double>& x) {
     history_.assign(c_.elements.size(), {});
+    charges_.assign(c_.elements.size(), {});
     std::size_t branch = c_.nodes.size();
     for (std::size_t i = 0; i < c_.elements.size(); ++i) {
       const Element& e = c_.elements[i];
       if (e.kind == 'c') history_[i] = {across(e, x), across(e, x), 0};
       if (e.kind == 'l') history_[i] = {x[branch], x[branch], 0};
+      if (stamp_.has_charges(e)) {
+        const auto q = stamp_.charges(e, x).charge;
+        for (std::size_t k = 0; k < 4; ++k) charges_[i][k] = {q[k], q[k], 0};
+      }
       if (e.kind == 'v' || e.kind == 'l') ++branch;
     }
   }
@@ -161,6 +167,13 @@ class TransientSolver {
         const double value = e.kind == 'c' ? across(e, x) : x[branch];
         const Slope s = slope_formula(method, h, h_before, history_[i]);
         history_[i] = {value, history_[i].now, s.a * value + s.rest};
+      }
+      if (stamp_.has_charges(e)) {
+        const auto q = stamp_.charges(e, x).charge;
+        for (std::size_t k = 0; k < 4; ++k) {
+          const Slope s = slope_formula(method, h, h_before, charges_[i][k]);
+          charges_[i][k] = {q[k], charges_[i][k].now, s.a * q[k] + s.rest};
+        }
       }
       if (e.kind == 'v' || e.kind == 'l') ++branch;
     }
@@ -184,6 +197,17 @@ class TransientSolver {
           const Slope s = slope_formula(method, h, h_before, history_[i]);
           e.system.at(branch, branch) -= part.value * s.a;
           e.system.b[branch] += part.value * s.rest;
+        } else if (stamp_.has_charges(part)) {  // the current into each end is the slope of its charge
+          const Stamper::Charges q = stamp_.charges(part, x);
+          for (std::size_t k = 0; k < 4; ++k) {
+            const Slope s = slope_formula(method, h, h_before, charges_[i][k]);
+            double known = s.a * q.charge[k] + s.rest;
+            for (std::size_t j = 0; j < 4; ++j) {
+              e.system.at(part.nodes[k], part.nodes[j]) += s.a * q.slope[k][j];
+              known -= s.a * q.slope[k][j] * x[part.nodes[j]];
+            }
+            e.system.b[part.nodes[k]] -= known;
+          }
         }
         if (part.kind == 'v' || part.kind == 'l') ++branch;
       }
@@ -229,6 +253,7 @@ class TransientSolver {
   Stamper stamp_;
   std::vector<double> corners_;
   std::vector<History> history_;
+  std::vector<std::array<History, 4>> charges_;  // of the transistors, at each end
   double edge_ = 0;
 };
 

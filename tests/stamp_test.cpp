@@ -45,7 +45,7 @@ void impossible() {
   CHECK(error_of("v1 a 0 1\nv2 a 0 2\nr1 a 0 1") == "no unique solution: nothing determines i(v2)");
   CHECK(error_of("v1 a 0 1\nr1 a 0 1\nc1 a b 1n\nc2 b 0 1n") == "no unique solution: nothing determines v(b)");
   CHECK(error_of("v1 a 0 1\nd1 a 0 x\n.model x nmos") == "line 3: 'd1' can't use a model of type 'nmos'");
-  CHECK(error_of("v1 a 0 1\nm1 a a 0 0 x\n.model x nmos (level=54)") == "model 'x': only level 1 is known");
+  CHECK(error_of("v1 a 0 1\nm1 a a 0 0 x\n.model x nmos (level=54)") == "model 'x': only level 1 and level 100 are known");
   CHECK(error_of("v1 a 0 1\nd1 a 0 x\n.model x d (rs=1)") == "model 'x': 'rs' isn't supported");
   CHECK(error_of("v1 in 0 5\nr1 in out 1.5k\nr2 out 0 2k\nc1 out nowhere 1m") == "no unique solution: nothing determines v(nowhere)");
 }

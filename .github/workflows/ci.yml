@@ -23,6 +23,8 @@ jobs:
         run: python3 tools/compare_op.py build/op overview/build/flat.cir
       - name: The voltages over time must be those of ngspice
         run: python3 tools/compare_tran.py build/tran overview/build/flat.cir
+      - name: The transistor model must give the speed of BSIM4
+        run: python3 tools/compare_models.py build/tran build/op
   build-test:
     name: ${{ matrix.cxx }} / ${{ matrix.config.name }}
     runs-on: ubuntu-24.04

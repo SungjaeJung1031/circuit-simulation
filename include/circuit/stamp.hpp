@@ -63,6 +63,9 @@ inline std::vector<double> solve(System s, std::size_t& failed) {
     std::size_t best = k;
     for (std::size_t i = k + 1; i < n; ++i)
       if (std::abs(s.at(i, k)) > std::abs(s.at(best, k))) best = i;
+    // Rows of amplifiers have large numbers beside the diagonal. If those are taken as pivots, the last
+    // pivots become the product of all gains, and look like 0. So the diagonal is kept if it isn't too small.
+    if (std::abs(s.at(k, k)) >= 1e-3 * std::abs(s.at(best, k))) best = k;
     if (std::abs(s.at(best, k)) < 1e-13) {
       failed = k;
       return {};
@@ -85,6 +88,33 @@ inline std::vector<double> solve(System s, std::size_t& failed) {
     x[k] = sum / s.at(k, k);
   }
   return x;
+}
+
+// The value of a source at the time t. `edge` is used where SPICE has no rise or fall time given.
+inline double at_time(const Source& s, double t, double edge) {
+  const std::vector<double>& n = s.numbers;
+  const auto get = [&](std::size_t i, double otherwise) { return i < n.size() ? n[i] : otherwise; };
+  if (s.shape == "sin") {
+    const double since = t - get(3, 0);
+    return since < 0 ? n[0] : n[0] + get(1, 0) * std::sin(2 * 3.14159265358979323846 * get(2, 0) * since) * std::exp(-since * get(4, 0));
+  }
+  if (s.shape == "pulse") {
+    double since = t - get(2, 0);
+    if (since < 0) return n[0];
+    if (get(6, 0) > 0) since = std::fmod(since, n[6]);
+    const double low = n[0], high = get(1, 0), rise = get(3, 0) > 0 ? n[3] : edge, fall = get(4, 0) > 0 ? n[4] : edge, width = get(5, 1e300);
+    if (since < rise) return low + (high - low) * since / rise;
+    if (since < rise + width) return high;
+    if (since < rise + width + fall) return high + (low - high) * (since - rise - width) / fall;
+    return low;
+  }
+  if (s.shape == "pwl") {
+    std::size_t i = 0;
+    while (i + 2 < n.size() && t >= n[i + 2]) i += 2;
+    if (t <= n[0] || i + 2 >= n.size()) return n[i + 1];
+    return n[i + 1] + (n[i + 3] - n[i + 1]) * (t - n[i]) / (n[i + 2] - n[i]);
+  }
+  return n[0];
 }
 
 inline double at_start(const Source& s) {  // the value of a source before anything moves
@@ -162,6 +192,9 @@ class Stamper {
   bool limited() const { return limited_; }  // was a diode held back in this round?
   std::size_t size() const { return unknowns_.size(); }
 
+  // From now on, the sources have their values at the time t.
+  void set_time(double t, double edge) { time_ = t, edge_ = edge; }
+
   // `x` holds the last solution. The sources can be turned down, 1 is their full value.
   Equations operator()(const std::vector<double>& x, double sources = 1) {
     System s(size() - 1);
@@ -172,8 +205,8 @@ class Stamper {
       const auto& n = e.nodes;
       switch (e.kind) {
         case 'r': stamp_conductance(s, n[0], n[1], 1 / e.value); break;
-        case 'i': stamp_current(s, n[0], n[1], sources * at_start(e.source)); break;
-        case 'v': stamp_voltage(s, n[0], n[1], branch++, sources * at_start(e.source)); break;
+        case 'i': stamp_current(s, n[0], n[1], sources * value(e.source)); break;
+        case 'v': stamp_voltage(s, n[0], n[1], branch++, sources * value(e.source)); break;
         case 'l': stamp_voltage(s, n[0], n[1], branch++, 0); break;
         case 'c': break;
         case 'd': stamp_diode(s, e, x[n[0]] - x[n[1]], diodes_[i]); break;
@@ -185,6 +218,7 @@ class Stamper {
   }
 
  private:
+  double value(const Source& s) const { return time_ < 0 ? at_start(s) : at_time(s, time_, edge_); }
   static double get(const Parameters& p, const char* name, double otherwise) {
     const auto found = p.find(name);
     return found == p.end() ? otherwise : found->second;
@@ -236,6 +270,7 @@ class Stamper {
   const Circuit& c_;
   std::vector<std::string> unknowns_;
   std::vector<double> diodes_;  // the voltages at which the diodes were replaced
+  double time_ = -1, edge_ = 0;  // at rest, there is no time
   bool curved_ = false, limited_ = false;
 };
 
@@ -255,7 +290,7 @@ inline Solution operating_point(const Circuit& c) {
   for (const Element& e : c.elements)
     if (e.kind == 'v') reach += std::abs(at_start(e.source));
   const auto settle = [&](double sources) {
-    for (int i = 0; i < 200; ++i) {
+    for (std::size_t i = 0; i < 200 + 4 * c.nodes.size(); ++i) {  // in a chain, one gate after the other settles
       Equations e = stamp(x, sources);
       ++rounds;
       std::size_t failed = 0;

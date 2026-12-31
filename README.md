@@ -9,6 +9,7 @@ textbooks and open source tools. The transistor values are generic and belong to
 | One adder as Verilog, gates, transistors and with wires | [`overview/`](overview) | [How a chip is simulated before it exists](https://sungjaejung1031.github.io/blog/scientific-computing/chip-simulation) |
 | A parser for netlists | [`netlist.hpp`](include/circuit/netlist.hpp), [`flatten.cpp`](apps/flatten.cpp), [`parse_speed.cpp`](apps/parse_speed.cpp) | [Reading a netlist](https://sungjaejung1031.github.io/blog/scientific-computing/netlist-parsing) |
 | From elements to a matrix and to voltages, with MOSFETs and diodes | [`stamp.hpp`](include/circuit/stamp.hpp), [`op.cpp`](apps/op.cpp), [`dense_speed.cpp`](apps/dense_speed.cpp) | [Stamping](https://sungjaejung1031.github.io/blog/scientific-computing/stamping) |
+| Steps in time: three formulas, steps of the right length | [`transient.hpp`](include/circuit/transient.hpp), [`tran.cpp`](apps/tran.cpp) | [The simulation](https://sungjaejung1031.github.io/blog/scientific-computing/transient-simulation) |
 
 ## Build and test
 
@@ -19,6 +20,8 @@ ctest --test-dir build --output-on-failure
 build/flatten circuit.cir flat.cir   # read a netlist, and write it without subcircuits
 build/op --matrix circuit.cir        # the equations and the voltages
 python3 tools/compare_op.py build/op # 400 random circuits, compared with ngspice
+build/tran circuit.cir               # the voltages over time, for a netlist with .tran
+python3 tools/compare_tran.py build/tran
 ```
 
 ## The adder

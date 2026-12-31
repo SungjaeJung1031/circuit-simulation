@@ -43,6 +43,12 @@ inline void stamp_voltage(System& s, std::size_t p, std::size_t q, std::size_t k
   s.b[k] += volts;
 }
 
+// A capacitor in one time step of the length h (backward Euler). `before` is its voltage one step ago.
+inline void stamp_capacitor(System& s, std::size_t p, std::size_t q, double c, double h, double before) {
+  stamp_conductance(s, p, q, c / h);
+  stamp_current(s, p, q, -c / h * before);
+}
+
 // Gaussian elimination. Returns x, or the number of a column without a usable pivot in `failed`.
 inline std::vector<double> solve(System s, std::size_t& failed) {
   const std::size_t n = s.n;

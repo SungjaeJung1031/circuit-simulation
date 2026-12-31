@@ -103,6 +103,25 @@ void kirchhoff() {
   }
 }
 
+// 1 V through 1k into 1u, discharged at first: v = 1 - exp(-t / 1 ms). Halving the step must halve the error.
+void time_steps() {
+  double error[2];
+  for (int k = 0; k < 2; ++k) {
+    const int steps = 1000 << k;
+    double v = 0;
+    for (int i = 0; i < steps; ++i) {
+      System s(3);
+      stamp_voltage(s, 1, 0, 3, 1);
+      stamp_conductance(s, 1, 2, 1e-3);
+      stamp_capacitor(s, 2, 0, 1e-6, 1e-3 / steps, v);
+      std::size_t failed = 0;
+      v = solve(s, failed)[2];
+    }
+    error[k] = std::abs(v - (1 - std::exp(-1.0)));
+  }
+  CHECK(error[0] < 1e-3 && std::abs(error[0] / error[1] - 2) < 0.01);
+}
+
 int main() {
   one_stamp();
   small_circuits();
@@ -110,5 +129,6 @@ int main() {
   kirchhoff();
   curved();
   slopes();
+  time_steps();
   std::puts("stamp: OK");
 }

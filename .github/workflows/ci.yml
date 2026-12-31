@@ -15,3 +15,31 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y yosys iverilog ngspice
       - name: Run, and check every sum
         run: cd overview && python3 levels.py
+      - name: Our parser must lead to the same voltages
+        run: |
+          cmake -S . -B build && cmake --build build
+          cd overview && python3 compare.py ../build/flatten
+  build-test:
+    name: ${{ matrix.cxx }} / ${{ matrix.config.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [g++, clang++]
+        config:
+          - { name: Release, build_type: Release, flags: "" }
+          - { name: ASan+UBSan, build_type: Debug, flags: "-fsanitize=address,undefined -fno-omit-frame-pointer" }
+    env:
+      UBSAN_OPTIONS: halt_on_error=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }}
+          -DCMAKE_CXX_FLAGS="${{ matrix.config.flags }}"
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

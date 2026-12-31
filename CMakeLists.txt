@@ -16,7 +16,11 @@ endfunction()
 
 add_program(flatten apps/flatten.cpp)
 add_program(parse_speed apps/parse_speed.cpp)
+add_program(op apps/op.cpp)
+add_program(dense_speed apps/dense_speed.cpp)
 add_program(netlist_test tests/netlist_test.cpp)
+add_program(stamp_test tests/stamp_test.cpp)
 
 enable_testing()
 add_test(NAME netlist COMMAND netlist_test)
+add_test(NAME stamp COMMAND stamp_test)

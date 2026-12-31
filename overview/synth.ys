@@ -1,0 +1,5 @@
+read_verilog adder.v
+synth -flatten -top adder
+abc -g NAND
+opt_clean
+write_json gates.json

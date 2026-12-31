@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  overview:
+    name: One adder on four levels
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the simulators
+        run: sudo apt-get update && sudo apt-get install -y yosys iverilog ngspice
+      - name: Run, and check every sum
+        run: cd overview && python3 levels.py

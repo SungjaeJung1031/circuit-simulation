@@ -82,8 +82,23 @@ static void waves() {
   CHECK(std::abs(c.at(1e12, "vin")[k]) < 0.7);  // too fast for it
 }
 
+// A supply with VDD and VSS, half of each resistor and coil on both sides, and the same with all of it on one side.
+static void both_sides() {
+  const Circuit two = read_netlist("both sides\nvreg p0 0 1.2\nr1 p0 p1 2.5m\nl1 p1 p2 2.5n\nr2 0 n1 2.5m\nl2 n1 n2 2.5n\nc1 p2 m 10u\nrc1 m n2 2m\n"
+                                   "l3 p2 p3 0.25n\nr3 p3 vdd 7.5m\nl4 n2 n3 0.25n\nr4 n3 vss 7.5m\nc2 vdd d 1n\nrc2 d vss 20m\niblock vdd vss 0\n");
+  const Circuit one = read_netlist("one side\nvreg p0 0 1.2\nr1 p0 p1 5m\nl1 p1 p2 5n\nc1 p2 m 10u\nrc1 m 0 2m\nl3 p2 p3 0.5n\nr3 p3 vdd 15m\nc2 vdd d 1n\nrc2 d 0 20m\niblock vdd 0 0\n");
+  const AcAnalysis a(two), b(one);
+  for (double f = 1e4; f < 1e10; f *= 1.7) {
+    const auto v = a.at(f, "iblock");
+    const Complex between = v[a.number("vdd")] - v[a.number("vss")], simple = b.at(f, "iblock")[b.number("vdd")];
+    CHECK(std::abs(between - simple) < 1e-6 * std::abs(simple));
+    CHECK(near(std::abs(v[a.number("vss")]), std::abs(simple) / 2, 1e-6));  // VSS moves by half of it
+  }
+}
+
 int main() {
   grid();
   waves();
+  both_sides();
   std::puts("emir: ok");
 }

@@ -29,6 +29,11 @@ jobs:
         run: python3 tools/compare_mixed.py build/mixed_pll
       - name: The slowest path must be longer than what ngspice sees
         run: python3 tools/compare_layout.py build/layout_speed layout/adder.gates
+      - name: The transistors in a layout must be those that KLayout finds
+        run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q klayout==0.30.14
+          /tmp/venv/bin/python tools/compare_extract.py build/extract layout/inv.layout layout/nand.layout
+          python3 tools/ring_from_layout.py build/extract layout/inv.layout
   build-test:
     name: ${{ matrix.cxx }} / ${{ matrix.config.name }}
     runs-on: ubuntu-24.04

@@ -1,0 +1,29 @@
+# A NAND gate with two inputs. All numbers in nm: layer left bottom right top.
+nwell      0 1200 1300 2600
+diff     150  400  970 1000     # two n transistors in series, without a contact in between
+diff     150 1500 1090 2100     # two p transistors, side by side
+poly     390  250  480 2250
+poly     740  250  830 2250
+poly     210 1160  390 1340
+poly     830 1160 1010 1340
+contact  240 1190  360 1310
+contact  860 1190  980 1310
+contact  200  640  320  760     # ground
+contact  850  540  970  660     # output
+contact  200 1740  320 1860     # supply
+contact  900 1740 1020 1860     # supply
+contact  550 1740  670 1860     # output
+metal1   190 1160  390 1340
+metal1   830 1160 1010 1340
+metal1     0    0 1300  240
+metal1   190  240  330  790
+metal1     0 2360 1300 2600
+metal1   190 1710  330 2360
+metal1   890 1710 1030 2360
+metal1   540  510  680 1890
+metal1   680  510 1000  690
+label metal1 260 1250 a
+label metal1 920 1250 b
+label metal1 610 1500 y
+label metal1  50  100 0
+label metal1  50 2500 vdd

@@ -1,0 +1,21 @@
+# An inverter. All numbers in nm: layer left bottom right top. The sizes are my own choice.
+nwell      0 1200  900 2600
+diff     150  400  720  700     # n transistor: 300 wide
+diff     150 1500  720 2100     # p transistor: 600 wide
+poly     390  250  480 2250     # one gate for both
+poly     210  960  390 1140
+contact  240  990  360 1110     # to the input
+contact  200  490  320  610
+contact  200 1740  320 1860
+contact  550  490  670  610
+contact  550 1740  670 1860
+metal1   150  960  390 1140
+metal1     0    0  900  240     # ground
+metal1   190  240  330  640
+metal1     0 2360  900 2600     # supply
+metal1   190 1710  330 2360
+metal1   540  460  680 1890     # output
+label metal1 260 1050 a
+label metal1 610 1200 y
+label metal1  50  100 0
+label metal1  50 2500 vdd

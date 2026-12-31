@@ -14,6 +14,7 @@ textbooks and open source tools. The transistor values are generic and belong to
 | A charge-pump PLL that jumps from edge to edge | [`pll.hpp`](include/circuit/pll.hpp), [`pll.cpp`](apps/pll.cpp) | [What is a PLL?](https://sungjaejung1031.github.io/blog/scientific-computing/pll) |
 | A digital and an analog simulator together, and a PLL with an oscillator of transistors | [`mixed.hpp`](include/circuit/mixed.hpp), [`pll_mixed.hpp`](include/circuit/pll_mixed.hpp), [`pll_noise.cpp`](apps/pll_noise.cpp) | [Mixed-signal simulation](https://sungjaejung1031.github.io/blog/scientific-computing/mixed-signal) |
 | Places for the gates, ways for the wires, and the slowest path | [`place.hpp`](include/circuit/place.hpp), [`route.hpp`](include/circuit/route.hpp), [`timing.hpp`](include/circuit/timing.hpp), [`layout/`](layout) | [Place and route](https://sungjaejung1031.github.io/blog/scientific-computing/place-and-route) |
+| The circuit in a layout, the capacitance of wires, and what neighbors do | [`layout.hpp`](include/circuit/layout.hpp), [`field.hpp`](include/circuit/field.hpp), [`parasitics.hpp`](include/circuit/parasitics.hpp), [`wire_speed.cpp`](apps/wire_speed.cpp) | [Layout and parasitics](https://sungjaejung1031.github.io/blog/scientific-computing/parasitics) |
 
 ## Build and test
 
@@ -28,6 +29,8 @@ build/tran circuit.cir               # the voltages over time, for a netlist wit
 python3 tools/compare_tran.py build/tran
 build/place_route --layers 6 layout/mult8.gates   # four placements, each with all its wires
 python3 tools/compare_layout.py build/layout_speed layout/adder.gates
+build/extract layout/nand.layout     # the transistors in a drawing
+python3 tools/compare_extract.py build/extract layout/inv.layout layout/nand.layout   # needs: pip install klayout
 ```
 
 ## The adder

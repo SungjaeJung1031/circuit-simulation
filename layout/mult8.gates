@@ -1,0 +1,704 @@
+input a0
+input a1
+input a2
+input a3
+input a4
+input a5
+input a6
+input a7
+input b0
+input b1
+input b2
+input b3
+input b4
+input b5
+input b6
+input b7
+output y0
+output y1
+output y2
+output y3
+output y4
+output y5
+output y6
+output y7
+output y8
+output y9
+output y10
+output y11
+output y12
+output y13
+output y14
+output y15
+nand n32 a0 b1
+inv n33 n32
+nand n34 b0 a1
+inv n35 n34
+nand n36 n33 n35
+inv n37 n36
+nand n38 a0 b2
+inv n39 n38
+nand n40 b1 a1
+inv n41 n40
+nand n42 b0 a2
+inv n43 n42
+nand n44 n41 n43
+nand n45 n40 n42
+nand n46 n44 n45
+inv n47 n46
+nand n48 n39 n47
+nand n49 n38 n46
+nand n50 n48 n49
+inv n51 n50
+nand n52 n37 n51
+inv n53 n52
+nand n54 a0 b3
+inv n55 n54
+nand n56 n44 n48
+inv n57 n56
+nand n58 b2 a1
+inv n59 n58
+nand n60 b1 a2
+inv n61 n60
+nand n62 b0 a3
+inv n63 n62
+nand n64 n61 n63
+nand n65 n60 n62
+nand n66 n64 n65
+inv n67 n66
+nand n68 n59 n67
+nand n69 n58 n66
+nand n70 n68 n69
+inv n71 n70
+nand n72 n56 n71
+nand n73 n57 n70
+nand n74 n72 n73
+inv n75 n74
+nand n76 n55 n75
+nand n77 n54 n74
+nand n78 n76 n77
+inv n79 n78
+nand n80 n53 n79
+inv n81 n80
+nand n82 n72 n76
+inv n83 n82
+nand n84 b4 a0
+inv n85 n84
+nand n86 b3 a1
+inv n87 n86
+nand n88 n85 n87
+inv n89 n88
+nand n90 n84 n86
+nand n91 n88 n90
+inv n92 n91
+nand n93 n64 n68
+inv n94 n93
+nand n95 b2 a2
+inv n96 n95
+nand n97 b1 a3
+inv n98 n97
+nand n99 b0 a4
+inv n100 n99
+nand n101 n98 n100
+nand n102 n97 n99
+nand n103 n101 n102
+inv n104 n103
+nand n105 n96 n104
+nand n106 n95 n103
+nand n107 n105 n106
+inv n108 n107
+nand n109 n93 n108
+nand n110 n94 n107
+nand n111 n109 n110
+inv n112 n111
+nand n113 n92 n112
+nand n114 n91 n111
+nand n115 n113 n114
+inv n116 n115
+nand n117 n83 n115
+nand n118 n82 n116
+inv n119 n118
+nand n120 n117 n118
+inv n121 n120
+nand n122 n81 n121
+inv n123 n122
+nand n124 n80 n120
+nand n125 n122 n124
+inv y4 n125
+nand n126 n109 n113
+inv n127 n126
+nand n128 n101 n105
+inv n129 n128
+nand n130 b1 a4
+inv n131 n130
+nand n132 b0 a5
+inv n133 n132
+nand n134 n130 n132
+nand n135 n131 n133
+nand n136 n134 n135
+inv n137 n136
+nand n138 b2 a3
+inv n139 n138
+nand n140 n137 n139
+nand n141 n136 n138
+nand n142 n140 n141
+inv n143 n142
+nand n144 n128 n143
+nand n145 n129 n142
+nand n146 n144 n145
+inv n147 n146
+nand n148 a0 b5
+inv n149 n148
+nand n150 b4 a1
+inv n151 n150
+nand n152 b3 a2
+inv n153 n152
+nand n154 n151 n153
+nand n155 n150 n152
+nand n156 n154 n155
+inv n157 n156
+nand n158 n149 n157
+nand n159 n148 n156
+nand n160 n158 n159
+inv n161 n160
+nand n162 n147 n161
+nand n163 n146 n160
+nand n164 n162 n163
+inv n165 n164
+nand n166 n126 n165
+nand n167 n127 n164
+nand n168 n166 n167
+inv n169 n168
+nand n170 n89 n169
+nand n171 n88 n168
+nand n172 n170 n171
+inv n173 n172
+nand n174 n119 n173
+inv n175 n174
+nand n176 n118 n172
+nand n177 n174 n176
+inv n178 n177
+nand n179 n123 n178
+inv n180 n179
+nand n181 n166 n170
+inv n182 n181
+nand n183 a0 b6
+inv n184 n183
+nand n185 n154 n158
+inv n186 n185
+nand n187 n183 n186
+nand n188 n184 n185
+inv n189 n188
+nand n190 n187 n188
+inv n191 n190
+nand n192 n144 n162
+inv n193 n192
+nand n194 b5 a1
+inv n195 n194
+nand n196 b4 a2
+inv n197 n196
+nand n198 a3 b3
+inv n199 n198
+nand n200 n197 n199
+nand n201 n196 n198
+nand n202 n200 n201
+inv n203 n202
+nand n204 n195 n203
+nand n205 n194 n202
+nand n206 n204 n205
+inv n207 n206
+nand n208 n135 n140
+inv n209 n208
+nand n210 b2 a4
+inv n211 n210
+nand n212 b1 a5
+inv n213 n212
+nand n214 a6 b0
+inv n215 n214
+nand n216 n213 n215
+nand n217 n212 n214
+nand n218 n216 n217
+inv n219 n218
+nand n220 n211 n219
+nand n221 n210 n218
+nand n222 n220 n221
+inv n223 n222
+nand n224 n208 n223
+nand n225 n209 n222
+nand n226 n224 n225
+inv n227 n226
+nand n228 n207 n227
+nand n229 n206 n226
+nand n230 n228 n229
+inv n231 n230
+nand n232 n192 n231
+nand n233 n193 n230
+nand n234 n232 n233
+inv n235 n234
+nand n236 n191 n235
+nand n237 n190 n234
+nand n238 n236 n237
+inv n239 n238
+nand n240 n181 n239
+inv n241 n240
+nand n242 n182 n238
+nand n243 n240 n242
+inv n244 n243
+nand n245 n174 n243
+nand n246 n175 n244
+nand n247 n245 n246
+inv n248 n247
+nand n249 n180 n248
+nand n250 n179 n247
+nand n251 n249 n250
+inv y6 n251
+nand n252 n246 n249
+inv n253 n252
+nand n254 n232 n236
+inv n255 n254
+nand n256 a0 b7
+inv n257 n256
+nand n258 a1 b6
+inv n259 n258
+nand n260 n200 n204
+inv n261 n260
+nand n262 n259 n260
+nand n263 n258 n261
+nand n264 n262 n263
+inv n265 n264
+nand n266 n257 n265
+nand n267 n256 n264
+nand n268 n266 n267
+inv n269 n268
+nand n270 n224 n228
+inv n271 n270
+nand n272 a2 b5
+inv n273 n272
+nand n274 b4 a3
+inv n275 n274
+nand n276 a4 b3
+inv n277 n276
+nand n278 n275 n277
+nand n279 n274 n276
+nand n280 n278 n279
+inv n281 n280
+nand n282 n273 n281
+nand n283 n272 n280
+nand n284 n282 n283
+inv n285 n284
+nand n286 n216 n220
+inv n287 n286
+nand n288 a5 b2
+inv n289 n288
+nand n290 a6 b1
+inv n291 n290
+nand n292 b0 a7
+inv n293 n292
+nand n294 n291 n293
+nand n295 n290 n292
+nand n296 n294 n295
+inv n297 n296
+nand n298 n289 n297
+nand n299 n288 n296
+nand n300 n298 n299
+inv n301 n300
+nand n302 n286 n301
+nand n303 n287 n300
+nand n304 n302 n303
+inv n305 n304
+nand n306 n285 n305
+nand n307 n284 n304
+nand n308 n306 n307
+inv n309 n308
+nand n310 n270 n309
+nand n311 n271 n308
+nand n312 n310 n311
+inv n313 n312
+nand n314 n269 n313
+nand n315 n268 n312
+nand n316 n314 n315
+inv n317 n316
+nand n318 n254 n317
+nand n319 n255 n316
+nand n320 n318 n319
+inv n321 n320
+nand n322 n189 n321
+nand n323 n188 n320
+nand n324 n322 n323
+inv n325 n324
+nand n326 n240 n324
+nand n327 n241 n325
+nand n328 n326 n327
+inv n329 n328
+nand n330 n252 n328
+nand n331 n253 n329
+nand y7 n330 n331
+nand n332 n252 n326
+nand n333 n327 n332
+inv n334 n333
+nand n335 n318 n322
+inv n336 n335
+nand n337 n262 n266
+inv n338 n337
+nand n339 n310 n314
+inv n340 n339
+nand n341 a1 b7
+inv n342 n341
+nand n343 a2 b6
+inv n344 n343
+nand n345 n278 n282
+inv n346 n345
+nand n347 n343 n346
+nand n348 n344 n345
+nand n349 n347 n348
+inv n350 n349
+nand n351 n341 n349
+nand n352 n342 n350
+nand n353 n351 n352
+inv n354 n353
+nand n355 n302 n306
+inv n356 n355
+nand n357 a3 b5
+inv n358 n357
+nand n359 b4 a4
+inv n360 n359
+nand n361 a5 b3
+inv n362 n361
+nand n363 n360 n362
+nand n364 n359 n361
+nand n365 n363 n364
+inv n366 n365
+nand n367 n358 n366
+nand n368 n357 n365
+nand n369 n367 n368
+inv n370 n369
+nand n371 n294 n298
+inv n372 n371
+nand n373 a6 b2
+inv n374 n373
+nand n375 b1 a7
+inv n376 n375
+nand n377 n373 n375
+nand n378 n374 n376
+nand n379 n377 n378
+inv n380 n379
+nand n381 n371 n380
+nand n382 n372 n379
+nand n383 n381 n382
+inv n384 n383
+nand n385 n370 n384
+nand n386 n369 n383
+nand n387 n385 n386
+inv n388 n387
+nand n389 n355 n388
+nand n390 n356 n387
+nand n391 n389 n390
+inv n392 n391
+nand n393 n354 n392
+nand n394 n353 n391
+nand n395 n393 n394
+inv n396 n395
+nand n397 n339 n396
+nand n398 n340 n395
+nand n399 n397 n398
+inv n400 n399
+nand n401 n337 n400
+nand n402 n338 n399
+nand n403 n401 n402
+inv n404 n403
+nand n405 n336 n403
+nand n406 n335 n404
+nand n407 n405 n406
+inv n408 n407
+nand n409 n333 n408
+nand n410 n334 n407
+nand n411 n409 n410
+inv y8 n411
+nand n412 n406 n409
+inv n413 n412
+nand n414 n397 n401
+inv n415 n414
+nand n416 n348 n352
+inv n417 n416
+nand n418 n389 n393
+inv n419 n418
+nand n420 a2 b7
+inv n421 n420
+nand n422 a3 b6
+inv n423 n422
+nand n424 n363 n367
+inv n425 n424
+nand n426 n422 n425
+nand n427 n423 n424
+nand n428 n426 n427
+inv n429 n428
+nand n430 n420 n428
+nand n431 n421 n429
+nand n432 n430 n431
+inv n433 n432
+nand n434 n381 n385
+inv n435 n434
+nand n436 a4 b5
+inv n437 n436
+nand n438 b4 a5
+inv n439 n438
+nand n440 a6 b3
+inv n441 n440
+nand n442 n439 n441
+nand n443 n438 n440
+nand n444 n442 n443
+inv n445 n444
+nand n446 n437 n445
+nand n447 n436 n444
+nand n448 n446 n447
+inv n449 n448
+nand n450 b2 a7
+inv n451 n450
+nand n452 n378 n451
+inv n453 n452
+nand n454 n449 n453
+nand n455 n448 n452
+nand n456 n454 n455
+inv n457 n456
+nand n458 n434 n457
+nand n459 n435 n456
+nand n460 n458 n459
+inv n461 n460
+nand n462 n433 n461
+nand n463 n432 n460
+nand n464 n462 n463
+inv n465 n464
+nand n466 n418 n465
+nand n467 n419 n464
+nand n468 n466 n467
+inv n469 n468
+nand n470 n416 n469
+nand n471 n417 n468
+nand n472 n470 n471
+inv n473 n472
+nand n474 n414 n473
+nand n475 n415 n472
+nand n476 n474 n475
+inv n477 n476
+nand n478 n412 n477
+nand n479 n413 n476
+nand n480 n478 n479
+inv y9 n480
+nand n481 n474 n478
+inv n482 n481
+nand n483 n466 n470
+inv n484 n483
+nand n485 n427 n431
+inv n486 n485
+nand n487 n458 n462
+inv n488 n487
+nand n489 a3 b7
+inv n490 n489
+nand n491 a4 b6
+inv n492 n491
+nand n493 n442 n446
+inv n494 n493
+nand n495 n491 n494
+nand n496 n492 n493
+nand n497 n495 n496
+inv n498 n497
+nand n499 n489 n497
+nand n500 n490 n498
+nand n501 n499 n500
+inv n502 n501
+nand n503 n378 n454
+inv n504 n503
+nand n505 a5 b5
+inv n506 n505
+nand n507 b4 a6
+inv n508 n507
+nand n509 b3 a7
+inv n510 n509
+nand n511 n508 n510
+nand n512 n507 n509
+nand n513 n511 n512
+inv n514 n513
+nand n515 n505 n513
+nand n516 n506 n514
+nand n517 n515 n516
+inv n518 n517
+nand n519 n503 n518
+nand n520 n504 n517
+nand n521 n519 n520
+inv n522 n521
+nand n523 n502 n522
+nand n524 n501 n521
+nand n525 n523 n524
+inv n526 n525
+nand n527 n487 n526
+nand n528 n488 n525
+nand n529 n527 n528
+inv n530 n529
+nand n531 n485 n530
+nand n532 n486 n529
+nand n533 n531 n532
+inv n534 n533
+nand n535 n484 n533
+nand n536 n483 n534
+nand n537 n535 n536
+inv n538 n537
+nand n539 n481 n538
+nand n540 n482 n537
+nand n541 n539 n540
+inv y10 n541
+nand n542 n536 n539
+inv n543 n542
+nand n544 n527 n531
+inv n545 n544
+nand n546 n496 n500
+inv n547 n546
+nand n548 n519 n523
+inv n549 n548
+nand n550 a4 b7
+inv n551 n550
+nand n552 a5 b6
+inv n553 n552
+nand n554 n511 n516
+inv n555 n554
+nand n556 n552 n555
+nand n557 n553 n554
+nand n558 n556 n557
+inv n559 n558
+nand n560 n550 n558
+nand n561 n551 n559
+nand n562 n560 n561
+inv n563 n562
+nand n564 a6 b5
+inv n565 n564
+nand n566 b4 a7
+inv n567 n566
+nand n568 n565 n567
+inv n569 n568
+nand n570 n564 n566
+nand n571 n568 n570
+inv n572 n571
+nand n573 n563 n572
+inv n574 n573
+nand n575 n562 n571
+nand n576 n573 n575
+inv n577 n576
+nand n578 n548 n577
+nand n579 n549 n576
+nand n580 n578 n579
+inv n581 n580
+nand n582 n546 n581
+nand n583 n547 n580
+nand n584 n582 n583
+inv n585 n584
+nand n586 n545 n584
+nand n587 n544 n585
+nand n588 n586 n587
+inv n589 n588
+nand n590 n542 n589
+nand n591 n543 n588
+nand n592 n590 n591
+inv y11 n592
+nand n593 n587 n590
+inv n594 n593
+nand n595 n578 n582
+inv n596 n595
+nand n597 n557 n561
+inv n598 n597
+nand n599 a5 b7
+inv n600 n599
+nand n601 a6 b6
+inv n602 n601
+nand n603 n569 n602
+nand n604 n568 n601
+nand n605 n603 n604
+inv n606 n605
+nand n607 n599 n605
+nand n608 n600 n606
+nand n609 n607 n608
+inv n610 n609
+nand n611 b5 a7
+inv n612 n611
+nand n613 n610 n612
+inv n614 n613
+nand n615 n609 n611
+nand n616 n613 n615
+inv n617 n616
+nand n618 n573 n616
+nand n619 n574 n617
+nand n620 n618 n619
+inv n621 n620
+nand n622 n598 n620
+nand n623 n597 n621
+nand n624 n622 n623
+inv n625 n624
+nand n626 n596 n624
+nand n627 n595 n625
+nand n628 n626 n627
+inv n629 n628
+nand n630 n593 n629
+nand n631 n594 n628
+nand n632 n630 n631
+inv y12 n632
+nand n633 n627 n630
+inv n634 n633
+nand n635 n619 n623
+inv n636 n635
+nand n637 n603 n608
+inv n638 n637
+nand n639 a6 b7
+inv n640 n639
+nand n641 b6 a7
+inv n642 n641
+nand n643 n640 n642
+nand n644 n639 n641
+nand n645 n643 n644
+inv n646 n645
+nand n647 n613 n645
+nand n648 n614 n646
+nand n649 n647 n648
+inv n650 n649
+nand n651 n638 n649
+nand n652 n637 n650
+nand n653 n651 n652
+inv n654 n653
+nand n655 n636 n653
+nand n656 n635 n654
+nand n657 n655 n656
+inv n658 n657
+nand n659 n633 n657
+nand n660 n634 n658
+nand y13 n659 n660
+nand n661 n633 n655
+nand n662 n656 n661
+inv n663 n662
+nand n664 n648 n652
+inv n665 n664
+nand n666 a7 b7
+inv n667 n666
+nand n668 n643 n667
+inv n669 n668
+nand n670 n665 n668
+nand n671 n664 n669
+nand n672 n670 n671
+inv n673 n672
+nand n674 n662 n673
+nand n675 n663 n672
+nand n676 n674 n675
+inv y14 n676
+nand n677 n643 n671
+inv n678 n677
+nand y15 n674 n678
+nand n679 n122 n177
+nand n680 n179 n679
+inv y5 n680
+nand n681 a0 b0
+inv y0 n681
+nand n682 n32 n34
+nand n683 n36 n682
+inv y1 n683
+nand n684 n36 n50
+nand n685 n52 n684
+inv y2 n685
+nand n686 n52 n78
+nand n687 n80 n686
+inv y3 n687

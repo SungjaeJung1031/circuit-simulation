@@ -13,6 +13,7 @@ textbooks and open source tools. The transistor values are generic and belong to
 | A transistor model with short-channel effects and charges, fitted to BSIM4 | [`compact.hpp`](include/circuit/compact.hpp), [`fit.py`](models/fit.py), [`compare_models.py`](tools/compare_models.py) | [Transistor models](https://sungjaejung1031.github.io/blog/scientific-computing/transistor-models) |
 | A charge-pump PLL that jumps from edge to edge | [`pll.hpp`](include/circuit/pll.hpp), [`pll.cpp`](apps/pll.cpp) | [What is a PLL?](https://sungjaejung1031.github.io/blog/scientific-computing/pll) |
 | A digital and an analog simulator together, and a PLL with an oscillator of transistors | [`mixed.hpp`](include/circuit/mixed.hpp), [`pll_mixed.hpp`](include/circuit/pll_mixed.hpp), [`pll_noise.cpp`](apps/pll_noise.cpp) | [Mixed-signal simulation](https://sungjaejung1031.github.io/blog/scientific-computing/mixed-signal) |
+| Places for the gates, ways for the wires, and the slowest path | [`place.hpp`](include/circuit/place.hpp), [`route.hpp`](include/circuit/route.hpp), [`timing.hpp`](include/circuit/timing.hpp), [`layout/`](layout) | [Place and route](https://sungjaejung1031.github.io/blog/scientific-computing/place-and-route) |
 
 ## Build and test
 
@@ -25,6 +26,8 @@ build/op --matrix circuit.cir        # the equations and the voltages
 python3 tools/compare_op.py build/op # 400 random circuits, compared with ngspice
 build/tran circuit.cir               # the voltages over time, for a netlist with .tran
 python3 tools/compare_tran.py build/tran
+build/place_route --layers 6 layout/mult8.gates   # four placements, each with all its wires
+python3 tools/compare_layout.py build/layout_speed layout/adder.gates
 ```
 
 ## The adder

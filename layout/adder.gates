@@ -1,0 +1,55 @@
+input a0
+input a1
+input a2
+input a3
+input b0
+input b1
+input b2
+input b3
+output y0
+output y1
+output y2
+output y3
+output y4
+inv n13 a3
+inv n14 b3
+inv n15 a2
+inv n16 b2
+inv n17 a1
+inv n18 b1
+inv n19 a0
+inv n20 b0
+nand n21 a3 b3
+nand n22 a2 b2
+nand n23 n15 n16
+nand n24 n22 n23
+inv n25 n24
+nand n26 a1 b1
+nand n27 a0 b0
+inv n28 n27
+nand n29 n17 n18
+nand n30 n26 n29
+inv n31 n30
+nand n32 n28 n31
+nand n33 n26 n32
+inv n34 n33
+nand n35 n25 n33
+nand n36 n22 n35
+inv n37 n36
+nand n38 n13 n14
+nand n39 n21 n38
+inv n40 n39
+nand n41 n36 n40
+nand y4 n21 n41
+nand n42 n27 n30
+nand n43 n32 n42
+inv y1 n43
+nand n44 n24 n34
+nand n45 n35 n44
+inv y2 n45
+nand n46 n37 n39
+nand n47 n41 n46
+inv y3 n47
+nand n48 n19 n20
+nand n49 n27 n48
+inv y0 n49

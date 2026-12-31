@@ -27,6 +27,8 @@ jobs:
         run: python3 tools/compare_models.py build/tran build/op
       - name: The PLL with digital gates must lock like that of ngspice
         run: python3 tools/compare_mixed.py build/mixed_pll
+      - name: The slowest path must be longer than what ngspice sees
+        run: python3 tools/compare_layout.py build/layout_speed layout/adder.gates
   build-test:
     name: ${{ matrix.cxx }} / ${{ matrix.config.name }}
     runs-on: ubuntu-24.04
